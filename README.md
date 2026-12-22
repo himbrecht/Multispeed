@@ -1,24 +1,72 @@
 # Multispeed
 
-Max for Live audio effect that transposes a whole Live set like a tape varispeed: the tempo changes by 2^(n/12) while warped audio is pitched by n semitones and MIDI notes are shifted by n, so everything stays in sync.
+A Max for Live device that transposes a whole Ableton Live set like a tape machine's varispeed. Turn one dial and the tempo, warped audio and MIDI notes all move together.
 
-## Files
-- `multispeed.js` – all logic (Live API).
-- `build_amxd.py` – generates `Multispeed.amxd` (`python3 build_amxd.py`).
-- `test/test.js` – logic test against a mocked Live API: `/System/Library/Frameworks/JavaScriptCore.framework/Versions/A/Helpers/jsc test/test.js`
+![Multispeed device showing the tape deck and controls, set to +7 semitones](docs/device.png)
+
+*The images here are renders made from the device's layout and drawing code, not screen captures. Fonts and controls look slightly different in Live.*
+
+## Requirements
+- Ableton Live 11 or later with Max for Live
 
 ## Install
-Keep `Multispeed.amxd` and `multispeed.js` in the same folder, drag the device onto any track (master is a good spot). Open it in the Max editor and use **Freeze Device** before sharing so the script is embedded.
+1. Keep `Multispeed.amxd`, `multispeed.js` and `reels.js` in the same folder.
+2. Drag `Multispeed.amxd` onto a track (the master track is a good place).
+
+Before sharing the device, open it in the Max editor and use **Freeze Device** so the scripts are embedded.
 
 ## Use
-Turn the **Semitones** dial (-24..+24). After ~300 ms of no movement the delta since the last applied value is applied. Returning to 0 reverts. The dial's saved value is treated as already applied when a set reopens.
+Turn the **Semitones** dial (-24 to +24). The change is applied about 300 ms after the dial stops moving. Return to 0 to revert.
 
-Toggles: **Tempo** (change tempo), **Audio** (audio clips), **MIDI** (note data), **Root** (song + clip root notes), **Drums** (skip tracks containing a Drum Rack).
-Type a keyword in **Exclude keyword** and press **Apply**: tracks whose name contains it (or that sit in a group carrying it) are excluded, and any already-transposed clips on them are reverted straight away. **Clear** removes the keyword rule and catches those tracks up to the current transposition. Typing alone changes nothing until Apply.
+At +n semitones the tempo is multiplied by 2^(n/12), warped audio clips are pitched by n semitones and MIDI notes are shifted by n, in both Session and Arrangement view. Large sets may take a moment to finish.
 
-## Behaviour / limits
-- Covers Session and Arrangement clips.
-- Unwarped clips and Re-Pitch clips are skipped (reported in the status line). Audio pitch clamps at ±48 st, MIDI at 0..127; clamping is not exactly reversible.
-- Tempo automation, plugin/device transposition (Simpler slicing, autotune, Shifter…) and post-clip MIDI transposition are **not** implemented yet.
-- The keyword is remembered via a `pattr` (autorestore); that is untested - if the rule is lost on reopening a set, press Apply again before moving the dial.
-- Requires Live 11+ (note API, `arrangement_clips`).
+### The tape deck
+| Stopped | Sped up | Slowed down |
+| :---: | :---: | :---: |
+| ![Tape deck at 0 semitones with the lamp off](docs/deck-stopped.png) | ![Tape deck at +7 semitones with the lamp lit](docs/deck-up.png) | ![Tape deck at -12 semitones with the lamp lit](docs/deck-down.png) |
+
+The reels turn while the transport runs, faster or slower with the speed ratio shown underneath, and wind briefly when you transpose.
+
+### Toggles
+Switching a toggle while transposed reverts or re-applies just that part.
+
+| Toggle | What it controls |
+| --- | --- |
+| **Tempo** | Changes the set's tempo |
+| **Audio** | Pitches audio clips |
+| **MIDI** | Shifts MIDI notes |
+| **Root** | Shifts the root note of the set and its clips |
+| **Drums** | When on, leaves tracks containing a Drum Rack untouched |
+
+### Excluding tracks
+Type a word in **Exclude keyword** and press **Apply**. Tracks whose name contains it, and tracks inside a group whose name contains it, are reverted and then left alone. **Clear** removes the rule and brings those tracks back in line. The match ignores case, and typing does nothing until you press **Apply**.
+
+## Limits
+- Unwarped audio clips can't be pitched, so they are skipped. Re-Pitch clips already follow the tempo, so their pitch is left alone. The status line counts both.
+- Audio pitch stops at ±48 semitones and MIDI notes at 0-127. Anything that hits a limit won't return exactly to its original value.
+- Tempo automation is not adjusted.
+- Plugins and devices (Simpler slicing, autotune, Shifter and so on) and MIDI generated after the clip are not transposed.
+- The exclusion rule is saved with the set, but this has not been confirmed in Live yet. Check it after reopening a set, before you move the dial.
+
+## Development
+| File | Purpose |
+| --- | --- |
+| `multispeed.js` | Transposition logic (Live API) |
+| `reels.js` | Tape deck display |
+| `build_amxd.py` | Generates `Multispeed.amxd` |
+| `test/test.js` | Logic tests against a mocked Live API |
+
+Rebuild the device:
+
+```bash
+python3 build_amxd.py
+```
+
+Run the tests (macOS):
+
+```bash
+/System/Library/Frameworks/JavaScriptCore.framework/Versions/A/Helpers/jsc test/test.js
+```
+
+## Credits
+Inspired by [Varispeed by ElisabethHomeland](https://www.elisabethhomeland.com/collections/all/products/varispeed-by-elisabethhomeland-maxforlive-device-for-ableton-live).

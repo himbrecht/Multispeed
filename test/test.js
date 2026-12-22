@@ -27,7 +27,7 @@ const song = mk({ tempo: 100, root_note: 0, tracks: idList([tDrums, tLead, tVox,
 world.live_set = world[song];
 
 class LiveAPI {
-  constructor(p) { this.id = p === "live_set" ? song : Number(String(p).split(" ")[1]); }
+  constructor(p, q) { const path = q || p; this.id = path === "live_set" ? song : Number(String(path).split(" ")[1]); }
   get o() { return world[this.id]; }
   get(k) { const v = this.o[k]; if (v === undefined) throw new Error("no prop " + k); return Array.isArray(v) ? v : [v]; }
   set(k, v) { this.o[k] = v; }
@@ -39,9 +39,9 @@ class LiveAPI {
 const out = [];
 const src = read("multispeed.js");
 const names = ["LiveAPI", "Task", "post", "outlet"];
-const fns = new Function(...names, src + "\nreturn {semis, init, commit, keyword, applykw, clearkw};")(
+const fns = new Function(...names, src + "\nreturn {semis, init, commit, keyword, applykw, clearkw, restore, tempo, audio, midi, root, drums};")(
   LiveAPI, class { constructor(f) { this.f = f; } cancel() {} schedule() {} },
-  () => {}, (...a) => out.push(a.slice(1).join(" ")));
+  () => {}, (...a) => { if (a[0] === 0) out.push(a.slice(1).join(" ")); });
 const ctx = fns;
 
 ctx.semis(0); ctx.keyword("[x]"); ctx.init(); // restored with device, then ready
@@ -70,6 +70,22 @@ assert.strictEqual(T(lead).notes[0].pitch, 60, "applied: lead reverted");
 assert.strictEqual(T(vox).pitch_coarse, 7, "vox still transposed");
 ctx.clearkw();
 assert.strictEqual(T(lead).notes[0].pitch, 67, "cleared: lead caught up");
+
+// Options switched while transposed revert / re-apply just their part
+const near = (a, b) => Math.abs(a - b) < 1e-9;
+ctx.tempo(0); assert.ok(near(T(song).tempo, 100), "tempo off reverts");
+ctx.tempo(1); assert.ok(near(T(song).tempo, 100 * Math.pow(2, 7 / 12)), "tempo on again");
+ctx.audio(0); assert.strictEqual(T(vox).pitch_coarse, 0, "audio off"); assert.strictEqual(T(vox).root_note, 2, "audio root reverted");
+assert.strictEqual(T(lead).notes[0].pitch, 67, "midi untouched by audio toggle");
+ctx.audio(1); assert.strictEqual(T(vox).pitch_coarse, 7, "audio on"); assert.strictEqual(T(vox).root_note, 9, "audio root back");
+ctx.midi(0); assert.strictEqual(T(lead).notes[0].pitch, 60, "midi off");
+ctx.midi(1); assert.strictEqual(T(lead).notes[0].pitch, 67, "midi on");
+ctx.root(0); assert.strictEqual(T(song).root_note, 0, "root off"); assert.strictEqual(T(vox).root_note, 2, "clip root off");
+assert.strictEqual(T(vox).pitch_coarse, 7, "pitch kept without root");
+ctx.root(1); assert.strictEqual(T(song).root_note, 7, "root on");
+ctx.drums(0); assert.strictEqual(T(kick).notes[0].pitch, 43, "drums included");
+ctx.drums(1); assert.strictEqual(T(kick).notes[0].pitch, 36, "drums excluded again");
+assert.strictEqual(T(loop).root_note, 0, "unwarped root untouched");
 
 ctx.semis(0); ctx.commit();          // dial back to zero
 assert.ok(Math.abs(T(song).tempo - 100) < 1e-9, "tempo restored");
