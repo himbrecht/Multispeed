@@ -2,9 +2,9 @@
 
 A Max for Live device that transposes a whole Ableton Live set like a tape machine's varispeed. Turn one dial and the tempo, warped audio and MIDI notes all move together.
 
-![Multispeed device showing the tape deck and controls, set to +7 semitones](docs/device.png)
+![Multispeed in Ableton Live, showing the tape deck and controls](docs/device.png)
 
-*The images here are renders made from the device's layout and drawing code, not screen captures. Fonts and controls look slightly different in Live.*
+*Screenshot from Live, taken before the Reset button and the Skip Drums label were added.*
 
 ## Requirements
 - Ableton Live 11 or later with Max for Live
@@ -16,7 +16,9 @@ A Max for Live device that transposes a whole Ableton Live set like a tape machi
 Before sharing the device, open it in the Max editor and use **Freeze Device** so the scripts are embedded.
 
 ## Use
-Turn the **Semitones** dial (-24 to +24). The change is applied about 300 ms after the dial stops moving. Return to 0 to revert.
+Turn the **Semitones** dial (-24 to +24). The change is applied about 300 ms after the dial stops moving. Press **Reset** (or return the dial to 0) to revert. Hover over any control to see what it does in Live's Info View.
+
+The status line shows where the set is now, where it was before the last move, and what was changed or skipped.
 
 At +n semitones the tempo is multiplied by 2^(n/12), warped audio clips are pitched by n semitones and MIDI notes are shifted by n, in both Session and Arrangement view. Large sets may take a moment to finish.
 
@@ -24,6 +26,8 @@ At +n semitones the tempo is multiplied by 2^(n/12), warped audio clips are pitc
 | Stopped | Sped up | Slowed down |
 | :---: | :---: | :---: |
 | ![Tape deck at 0 semitones with the lamp off](docs/deck-stopped.png) | ![Tape deck at +7 semitones with the lamp lit](docs/deck-up.png) | ![Tape deck at -12 semitones with the lamp lit](docs/deck-down.png) |
+
+These three images are renders from the deck's drawing code.
 
 The reels turn while the transport runs, faster or slower with the speed ratio shown underneath, and wind briefly when you transpose.
 
@@ -36,10 +40,10 @@ Switching a toggle while transposed reverts or re-applies just that part.
 | **Audio** | Pitches audio clips |
 | **MIDI** | Shifts MIDI notes |
 | **Root** | Shifts the root note of the set and its clips |
-| **Drums** | When on, leaves tracks containing a Drum Rack untouched |
+| **Skip Drums** | When on, leaves tracks containing a Drum Rack untouched |
 
 ### Excluding tracks
-Type a word in **Exclude keyword** and press **Apply**. Tracks whose name contains it, and tracks inside a group whose name contains it, are reverted and then left alone. **Clear** removes the rule and brings those tracks back in line. The match ignores case, and typing does nothing until you press **Apply**.
+Type a word in **Exclude keyword** and press **Apply**. Tracks whose name contains it, and tracks inside a group whose name contains it, are reverted and then left alone. **Clear** removes the rule and brings those tracks back in line. The match ignores case, and typing does nothing until you press **Apply**. When a set is reopened, the box shows the rule that is in force.
 
 ## Limits
 - Unwarped audio clips can't be pitched, so they are skipped. Re-Pitch clips already follow the tempo, so their pitch is left alone. The status line counts both.

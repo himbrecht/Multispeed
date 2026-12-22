@@ -54,8 +54,13 @@ wire("dial", 0, "p-semis")
 toggles = [("tempo", "Tempo"), ("audio", "Audio"), ("midi", "MIDI"), ("root", "Root"), ("drums", "Drums")]
 for n, (key, label) in enumerate(toggles):
     tid, pid = f"t-{key}", f"p-{key}"
-    add(tid, "live.text", [250 + n * 60, 60, 56, 20], [82 + n * 50, 24, 46, 20],
-        outlets=2, outtypes=["", ""], mode=1, text=label, texton=label, varname=label, activebgoncolor=AMBER,
+    width = 72 if key == "drums" else 40
+    if key == "drums":
+        label_shown = "Skip Drums"
+    else:
+        label_shown = label
+    add(tid, "live.text", [250 + n * 60, 60, 56, 20], [82 + n * 44, 24, width, 20],
+        outlets=2, outtypes=["", ""], mode=1, text=label_shown, texton=label_shown, varname=label, activebgoncolor=AMBER,
         parameter_enable=1,
         saved_attribute_attributes=param(f"Follow {label}", parameter_type=2, parameter_mmax=1,
                                          parameter_enum=["off", "on"], parameter_initial=[1],
@@ -91,7 +96,36 @@ wire("s-clear", 0, "p-clear")
 wire("p-clear", 0, "js")
 wire("js", 1, "kw")           # js empties the text box on Clear
 
-add("status", "comment", [250, 330, 240, 20], [10, 100, 320, 40], text="Ready", linecount=2)
+add("status", "comment", [250, 330, 240, 20], [80, 100, 255, 40], text="Ready", linecount=2)
+
+# Reset: one click back to the original speed
+add("b-reset", "live.text", [100, 500, 44, 20], [18, 104, 44, 18], outlets=2, outtypes=["", ""],
+    mode=0, text="Reset", varname="Reset", parameter_enable=1,
+    saved_attribute_attributes=param("Reset", parameter_type=2, parameter_mmax=1,
+                                     parameter_enum=["off", "on"]))
+add("s-reset", "newobj", [100, 525, 40, 22], outlets=2, outtypes=["bang", ""], text="sel 1")
+add("m-reset", "message", [100, 550, 30, 22], inlets=2, text="0")
+wire("b-reset", 0, "s-reset")
+wire("s-reset", 0, "m-reset")
+wire("m-reset", 0, "dial")
+
+# hover help, shown in Live's Info View
+HINTS = {
+    "dial": "Transposes the whole set and changes tempo to match, like tape varispeed.",
+    "b-reset": "Returns the set to its original speed and pitch (0 semitones).",
+    "t-tempo": "When on, the tempo follows the transposition.",
+    "t-audio": "When on, warped audio clips are pitched.",
+    "t-midi": "When on, MIDI notes are shifted.",
+    "t-root": "When on, the root note of the set and its clips follows.",
+    "t-drums": "When on, tracks containing a Drum Rack are left untouched.",
+    "kw": "Tracks whose name contains this word can be excluded. Press Apply.",
+    "b-apply": "Exclude tracks matching the keyword.",
+    "b-clear": "Remove the keyword exclusion.",
+}
+for entry in boxes:
+    box = entry["box"]
+    if box["id"] in HINTS:
+        box["annotation"] = HINTS[box["id"]]
 
 # --- logic ---
 add("js", "newobj", [100, 400, 120, 22], outlets=4, outtypes=[""] * 4, text="js multispeed.js")

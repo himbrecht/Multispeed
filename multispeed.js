@@ -20,13 +20,16 @@ var playObserver = null;
 
 function init() {
     ready = true;
+    // show the saved rule in the box, so it is visible and Apply keeps it
+    pendingKw = opts.keyword;
+    if (opts.keyword !== "") outlet(1, "set", opts.keyword);
     outlet(3, "pitch", applied);
     // reels turn only while the transport runs
     playObserver = new LiveAPI(function (a) {
         if (a[0] === "is_playing") outlet(3, "playing", Number(a[1]));
     }, "live_set");
     playObserver.property = "is_playing";
-    status("Ready");
+    status("Ready at " + st_text(applied));
 }
 
 function restore() { opts.keyword = Array.prototype.slice.call(arguments).join(" ").toLowerCase(); }
@@ -144,8 +147,12 @@ function commit() {
     });
 }
 
+function st_text(n) { return (n > 0 ? "+" : "") + n + " st"; }
+
+// Lead with where the set is now (not the size of the last move).
 function summary(st, d) {
-    var s = (d > 0 ? "+" : "") + d + " st | " + st.audio + " audio, " + st.midi + " MIDI clips";
+    var s = "Now " + st_text(applied) + " (was " + st_text(applied - d) + ") | " +
+        st.audio + " audio, " + st.midi + " MIDI clips";
     if (st.tracksSkipped) s += " | " + st.tracksSkipped + " tracks excluded";
     if (st.unwarped) s += " | " + st.unwarped + " unwarped/Re-Pitch skipped";
     if (st.clamped) s += " | " + st.clamped + " clamped";
